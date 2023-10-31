@@ -132,3 +132,35 @@ curl -XPUT "127.0.0.1:9200/_transform/test_transform" -d'
     }
   }
 }'
+------------------
+{
+  "source": {
+    "index": ["products", "orders"]
+  },
+  "dest": {
+    "index": "joined_products_orders"
+  },
+  "pivot": {
+    "group_by": {
+      "product_id": {
+        "terms": {
+          "field": "product_id"
+        }
+      }
+    },
+    "aggregations": {
+      "merged_products": {
+        "script": {
+          "source": """
+            def product = doc['products'];
+            def order = doc['orders'];
+            def mergedProduct = new HashMap<>();
+            mergedProduct.putAll(product);
+            mergedProduct.putAll(order);
+            return mergedProduct;
+          """
+        }
+      }
+    }
+  }
+}
