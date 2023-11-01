@@ -164,3 +164,51 @@ curl -XPUT "127.0.0.1:9200/_transform/test_transform" -d'
     }
   }
 }
+------------
+import elasticsearch
+
+def cross_cluster_search(es_client, source_indices, destination_index):
+  """Performs a cross-cluster search and stores the results in the destination index.
+
+  Args:
+    es_client: An Elasticsearch client.
+    source_indices: A list of the indices to search.
+    destination_index: The index to store the results in.
+  """
+
+  # Create the destination index if it doesn't exist.
+  if not es_client.indices.exists(destination_index):
+    es_client.indices.create(destination_index)
+
+  # Perform the cross-cluster search.
+  results = es_client.remote.search(
+    source_indices,
+    body={
+      "query": {
+        "match_all": {}
+      }
+    }
+  )
+
+  # Bulk index the results into the destination index.
+  es_client.bulk(
+    index=destination_index,
+    body=[
+      {
+        "index": {
+          "_index": destination_index,
+          "_type": "_doc",
+          "_id": hit["_id"]
+        }
+      }
+      for hit in results["hits"]["hits"]
+    ]
+  )
+
+
+if __name__ == "__main__":
+  es_client = elasticsearch.Elasticsearch()
+
+  # Perform a cross-cluster search for the two documents you provided.
+  cross_cluster_search(es_client, ["index1", "index2"], "destination_index")
+
